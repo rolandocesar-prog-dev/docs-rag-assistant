@@ -56,3 +56,11 @@ Cada mejora se mide con `rag-eval` antes y después; el reporte nuevo queda en `
 - [x] Despliegue público o video de demostración (GIF grabado del chat real, en `docs/`).
 - [x] README final con GIF, arquitectura y resultados de evaluación.
 - [x] Agregar el proyecto, con enlaces, a la sección Proyectos del CV (web y PDF).
+
+## M6 · Mejoras posteriores (RF-02, RF-03, RF-06)
+
+Cada mejora del modelo se mide con `rag-eval` antes y después, como en M4.1.
+
+- [ ] Rechazo en una frase posterior que repite la pregunta (q19).
+- [ ] Paráfrasis con palabras cotidianas que el modelo no relaciona con el término técnico (q18).
+- [ ] Archivo de bloqueo de dependencias (`uv.lock`) usado por el CI y la imagen Docker.

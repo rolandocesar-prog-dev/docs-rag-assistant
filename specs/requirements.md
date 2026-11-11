@@ -97,6 +97,7 @@ sobre ellos.
 | RNF-04 | Logs estructurados (JSON) con un identificador por petición.                   |
 | RNF-05 | El proyecto completo se levanta con un solo comando (`docker compose up`).     |
 | RNF-06 | Lint, tipado estricto y pruebas se ejecutan en CI en cada push y pull request. |
+| RNF-07 | Instalaciones reproducibles: versiones exactas fijadas en un archivo de bloqueo. |
 
 ## 6. Criterio de "terminado" del proyecto
 

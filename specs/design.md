@@ -375,6 +375,13 @@ validar que las citas existan → devolver la respuesta y las fuentes.
     sobre…»), la respuesta es un rechazo aunque cite fragmentos, y se devuelve «no encontré
     información». Solo se mira la primera frase para no descartar respuestas útiles que aclaran
     un límite más adelante («…; la documentación no menciona X»).
+  - **Rechazo en una frase posterior** (M6, hallazgo q19): una frase que no es la primera
+    también cuenta como rechazo si niega que las fuentes cubran el tema **y** repite al menos
+    la mitad de las palabras de contenido de la pregunta (comparadas sin tildes, por sus
+    primeros 5 caracteres, sin palabras vacías). Así «La documentación no describe métodos para
+    repartir tráfico entre copias…» ante «¿Cómo reparto el tráfico entre varias copias…?» es un
+    rechazo, mientras que «la documentación no menciona X» (otro tema) sigue siendo una
+    aclaración válida.
 
 **Caso de uso de pregunta** (`application/ask.py`, `AskService(embedder, store, llm)`):
 
@@ -644,3 +651,18 @@ cabe en la GPU junto al modelo que responde y `bge-m3`):
   «datos que no se pierdan».
 - Sin `RAG_JUDGE_*`, el juez sigue siendo el mismo modelo que responde: así un proveedor remoto
   más capaz se puede usar como juez sin tocar código.
+
+## 9. Mejoras posteriores (M6)
+
+- **q19 — rechazo en la segunda frase**: regla descrita en §4 (frase posterior que niega la
+  cobertura y repite la pregunta). Se mide con `rag-eval`: q19 debe pasar a rechazo sin que baje
+  la cantidad de respuestas correctas del resto.
+- **q18 — palabras cotidianas**: el documento correcto llega primero, pero el modelo de 4B no
+  relaciona «máquina» con «nodo» y rechaza. Se prueba indicar en el prompt de sistema que la
+  pregunta puede usar palabras cotidianas y que las relacione con los términos técnicos de los
+  fragmentos antes de rechazar. Solo se adopta si `rag-eval` mantiene el rechazo 4/4 fuera de
+  tema y no empeora la fidelidad.
+- **Archivo de bloqueo (RNF-07)**: `uv.lock` generado con `uv lock` a partir de
+  `pyproject.toml`. El CI instala con `uv sync --locked --extra dev` (falla si el bloqueo está
+  desactualizado) y la imagen Docker con `uv sync --locked --no-dev --no-editable`. Para agregar
+  dependencias: `uv add <paquete>`.
