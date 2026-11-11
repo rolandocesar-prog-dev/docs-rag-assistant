@@ -674,6 +674,19 @@ cabe en la GPU junto al modelo que responde y `bge-m3`):
   pregunta puede usar palabras cotidianas y que las relacione con los términos técnicos de los
   fragmentos antes de rechazar. Solo se adopta si `rag-eval` mantiene el rechazo 4/4 fuera de
   tema y no empeora la fidelidad.
+  - **Experimento** (5 repeticiones por pregunta): con el prompt actual q18 responde 0/5; con
+    una indicación genérica, 3/5; con ejemplos («máquina» o «servidor» por «nodo», «copia» por
+    «réplica»), 5/5. q24 (fuera de tema) se sigue rechazando 5/5 en las tres.
+  - **`rag-eval` completo con juez** (2026-11-11): todas rechazan 4/4 fuera de tema, pero la
+    calidad no mejora. Con la indicación, q18 y q19 dejan de rechazarse y **responden mal**
+    según el juez (p. ej. «los Pods se reubican automáticamente» cuando la referencia dice que
+    se marcan para eliminación). Las correctas totales (referencia 14, regla de q19 13,
+    genérica 12, con ejemplos 15) están dentro de la variación entre corridas; además, la
+    variante con ejemplos usa las mismas palabras del conjunto de evaluación, así que su
+    resultado estaría inflado.
+  - **Decisión: no se adopta.** Para q18 es preferible el rechazo honesto a una respuesta
+    equivocada; resolverla bien requiere un modelo más capaz (se puede probar con
+    `RAG_LLM_PROVIDER=anthropic` o `openai_compatible` sin tocar código), no un ajuste de prompt.
 - **Archivo de bloqueo (RNF-07)**: `uv.lock` generado con `uv lock` a partir de
   `pyproject.toml`. El CI instala con `uv sync --locked --extra dev` (falla si el bloqueo está
   desactualizado) y la imagen Docker con `uv sync --locked --no-dev --no-editable`. Para agregar
