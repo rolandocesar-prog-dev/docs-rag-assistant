@@ -30,26 +30,28 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Setup Python
-        uses: actions/setup-python@v7
+      - name: Setup uv y Python
+        uses: astral-sh/setup-uv@v10.3.3
         with:
+          version: '0.12.13'
           python-version: '3.12'
-          cache: pip
+          enable-cache: true
 
+      # Versiones exactas de uv.lock; falla si el bloqueo no coincide con pyproject.toml (RNF-07).
       - name: Install
-        run: pip install -e ".[dev]"
+        run: uv sync --locked --extra dev
 
       - name: Ruff (lint)
-        run: ruff check .
+        run: uv run ruff check .
 
       - name: Ruff (formato)
-        run: ruff format --check .
+        run: uv run ruff format --check .
 
       - name: Mypy
-        run: mypy
+        run: uv run mypy
 
       - name: Pytest
-        run: pytest
+        run: uv run pytest
 
   image:
     name: Imagen Docker

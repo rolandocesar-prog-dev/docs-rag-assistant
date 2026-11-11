@@ -95,9 +95,8 @@ Sin Ollama en el equipo, usa el de Docker: agrega `RAG_DOCKER_OLLAMA_URL=http://
 **Para desarrollar**, la base en Docker y el resto en el equipo:
 
 ```bash
-python -m venv .venv
+uv sync --locked --extra dev      # versiones exactas de uv.lock en .venv (https://docs.astral.sh/uv/)
 # Windows: .venv\Scripts\activate   ·   Linux/macOS: source .venv/bin/activate
-pip install -e ".[dev]"
 cp .env.example .env              # y cambia la contraseña de la base
 
 docker compose up -d db           # PostgreSQL + pgvector en 127.0.0.1:5442
@@ -107,6 +106,9 @@ rag-ingest data/corpus/kubernetes/concepts --license CC-BY-4.0
 uvicorn rag_assistant.main:app --reload
 # Chat: http://localhost:8000/  ·  API: http://localhost:8000/docs  ·  salud: /health
 ```
+
+Las dependencias se agregan con `uv add <paquete>` (o `uv add --optional dev <paquete>`), que
+actualiza `pyproject.toml` y `uv.lock`; el CI y la imagen Docker instalan con `--locked`.
 
 ## Preguntar
 

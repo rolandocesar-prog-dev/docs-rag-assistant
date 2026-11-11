@@ -1,16 +1,21 @@
 # Imagen de la API y de los comandos (specs/design.md, «Todo con docker compose up»).
 
-# --- build: instala el paquete y sus dependencias en un entorno virtual ----------------------
+# --- build: instala las versiones exactas de uv.lock en un entorno virtual (RNF-07) ----------
 FROM python:3.12-slim AS build
 
-ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
-RUN python -m venv /opt/venv
-ENV PATH=/opt/venv/bin:$PATH
+COPY --from=ghcr.io/astral-sh/uv:0.12.13 /uv /bin/uv
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1 \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_PROJECT_ENVIRONMENT=/opt/venv
 
 WORKDIR /src
-COPY pyproject.toml README.md LICENSE ./
+# Primero solo las dependencias: esta capa se reutiliza mientras no cambie el bloqueo.
+COPY pyproject.toml uv.lock README.md LICENSE ./
+RUN uv sync --locked --no-dev --no-install-project
 COPY src ./src
-RUN pip install .
+RUN uv sync --locked --no-dev --no-editable
 
 # --- runtime: solo el entorno, las migraciones y el corpus -----------------------------------
 FROM python:3.12-slim AS runtime

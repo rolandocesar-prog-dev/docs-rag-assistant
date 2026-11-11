@@ -63,4 +63,4 @@ Cada mejora del modelo se mide con `rag-eval` antes y después, como en M4.1.
 
 - [x] Rechazo en una frase posterior que repite la pregunta (q19).
 - [x] Paráfrasis con palabras cotidianas que el modelo no relaciona con el término técnico (q18): medido, no se adopta (ver design.md §9).
-- [ ] Archivo de bloqueo de dependencias (`uv.lock`) usado por el CI y la imagen Docker.
+- [x] Archivo de bloqueo de dependencias (`uv.lock`) usado por el CI y la imagen Docker.
