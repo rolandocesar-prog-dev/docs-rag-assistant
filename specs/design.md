@@ -376,12 +376,14 @@ validar que las citas existan → devolver la respuesta y las fuentes.
     información». Solo se mira la primera frase para no descartar respuestas útiles que aclaran
     un límite más adelante («…; la documentación no menciona X»).
   - **Rechazo en una frase posterior** (M6, hallazgo q19): una frase que no es la primera
-    también cuenta como rechazo si niega que las fuentes cubran el tema **y** repite al menos
-    la mitad de las palabras de contenido de la pregunta (comparadas sin tildes, por sus
-    primeros 5 caracteres, sin palabras vacías). Así «La documentación no describe métodos para
-    repartir tráfico entre copias…» ante «¿Cómo reparto el tráfico entre varias copias…?» es un
-    rechazo, mientras que «la documentación no menciona X» (otro tema) sigue siendo una
-    aclaración válida.
+    también cuenta como rechazo si niega que las fuentes cubran el tema, **no cita** ningún
+    fragmento **y** repite al menos la mitad de las palabras de contenido de la pregunta
+    (comparadas sin tildes, por sus primeros 5 caracteres, sin palabras vacías). Así «La
+    documentación no describe métodos para repartir tráfico entre copias…» ante «¿Cómo reparto el
+    tráfico entre varias copias…?» es un rechazo, mientras que «la documentación no menciona X»
+    (otro tema) o una salvedad citada que repite la pregunta (q14: «…no detalla las diferencias
+    entre ambos [3]») siguen siendo aclaraciones válidas. Los verbos de negación incluyen también
+    «detalla», «especifica» y «cubre».
 
 **Caso de uso de pregunta** (`application/ask.py`, `AskService(embedder, store, llm)`):
 
@@ -654,9 +656,19 @@ cabe en la GPU junto al modelo que responde y `bge-m3`):
 
 ## 9. Mejoras posteriores (M6)
 
-- **q19 — rechazo en la segunda frase**: regla descrita en §4 (frase posterior que niega la
-  cobertura y repite la pregunta). Se mide con `rag-eval`: q19 debe pasar a rechazo sin que baje
-  la cantidad de respuestas correctas del resto.
+- **q19 — rechazo en la segunda frase**: regla descrita en §4 (frase posterior sin citas que
+  niega la cobertura y repite la pregunta). Se mide con `rag-eval`: q19 debe pasar a rechazo sin
+  que baje la cantidad de respuestas correctas del resto.
+  - **Revisión determinista**: apliqué la regla a las 133 respuestas reales guardadas en todos
+    los reportes. Solo cambian los 5 rechazos de q19. Una primera versión (sin exigir que la
+    frase no cite) marcaba también una respuesta correcta de q14 que cerraba con una salvedad
+    citada; por eso se agregó esa condición.
+  - **Reporte** `2026-11-11-0005`: q19 pasa de respuesta incorrecta a «no encontré
+    información»; responde 18/20 del tema (q18 y q19 rechazadas), rechaza 4/4 fuera de tema,
+    hit@4 100 %, MRR 0,88. Fidelidad 16/18 y corrección 13/20 frente a 17/19 y 14/20 de la
+    referencia del mismo día: comparando pregunta por pregunta, las diferencias (q01, q10, q11,
+    q13, q17) cambian entre corridas con el mismo código; son la variación del modelo de 4B, no
+    la regla.
 - **q18 — palabras cotidianas**: el documento correcto llega primero, pero el modelo de 4B no
   relaciona «máquina» con «nodo» y rechaza. Se prueba indicar en el prompt de sistema que la
   pregunta puede usar palabras cotidianas y que las relacione con los términos técnicos de los

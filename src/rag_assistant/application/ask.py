@@ -60,7 +60,7 @@ class AskService:
         completion = self._llm.complete(SYSTEM_PROMPT, build_prompt(question, relevant))
         if completion.truncated:
             raise LLMError("El modelo llegó al tope de tokens sin terminar la respuesta.")
-        return parse_answer(completion.text, relevant), relevant
+        return parse_answer(completion.text, relevant, question=question), relevant
 
 
 def _validate(question: str) -> str:

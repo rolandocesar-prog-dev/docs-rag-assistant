@@ -8,6 +8,7 @@ from rag_assistant.domain.prompting import (
     SYSTEM_PROMPT,
     build_prompt,
     excerpt,
+    is_refusal,
     parse_answer,
 )
 from rag_assistant.domain.retrieval import RetrievedChunk
@@ -151,3 +152,81 @@ def test_paraphrased_refusals_with_citations_become_not_found(text: str) -> None
 )
 def test_answers_that_only_mention_limits_are_kept(text: str) -> None:
     assert parse_answer(text, CONTEXT).found
+
+
+Q19 = "¿Cómo reparto el tráfico entre varias copias de mi aplicación?"
+# Respuesta real de qwen3.5:4b en la evaluación (reporte 2026-11-05-2215).
+Q19_ANSWER = (
+    "Para distribuir el tráfico entre dominios de falla, las técnicas varían según el proveedor "
+    "de la nube y se recomienda revisar la documentación específica del controlador Ingress [1]. "
+    "La documentación proporcionada no describe métodos para repartir tráfico entre copias de "
+    "una misma aplicación."
+)
+
+
+def test_refusal_in_a_later_sentence_that_repeats_the_question_becomes_not_found() -> None:
+    answer = parse_answer(Q19_ANSWER, CONTEXT, question=Q19)
+
+    assert (answer.found, answer.text, answer.citations) == (False, NOT_FOUND, ())
+
+
+@pytest.mark.parametrize(
+    ("text", "question"),
+    [
+        (Q19_ANSWER, ""),
+        (
+            "Un Service reparte el tráfico entre los Pods [1]. "
+            "La documentación no menciona cómo cifrar ese tráfico.",
+            Q19,
+        ),
+        (
+            "Un Pod agrupa contenedores [1]. La documentación no menciona su límite de tamaño.",
+            "¿Qué es un Pod?",
+        ),
+    ],
+    ids=["sin-pregunta", "limite-de-otro-tema", "pregunta-corta"],
+)
+def test_later_sentences_about_other_limits_keep_the_answer(text: str, question: str) -> None:
+    assert parse_answer(text, CONTEXT, question=question).found
+
+
+@pytest.mark.parametrize(
+    ("question", "sentence", "expected"),
+    [
+        (Q19, "Los fragmentos no explican cómo repartir tráfico entre copias.", True),
+        (Q19, "Los fragmentos no explican cómo cifrar el tráfico.", False),
+        ("¿Cómo funcionan las réplicas?", "El contexto no explica las replicas.", True),
+        ("¿Cómo se hace?", "La documentación no lo explica.", False),
+    ],
+    ids=["repite-la-pregunta", "otro-tema", "sin-tildes", "pregunta-sin-contenido"],
+)
+def test_is_refusal_in_second_sentence(question: str, sentence: str, expected: bool) -> None:
+    assert is_refusal(f"Algo útil [1]. {sentence}", question) is expected
+
+
+def test_uncited_refusal_after_two_cited_sentences_becomes_not_found() -> None:
+    # Otra respuesta real a q19 (reporte 2026-11-11-0002): el rechazo va en la tercera frase.
+    text = (
+        "Para distribuir el tráfico entre dominios de falla se recomienda revisar el controlador "
+        "Ingress [1]. Se pueden usar etiquetas distintas para separar versiones como 'canary' [2]. "
+        "Sin embargo, la documentación no detalla métodos específicos para repartir tráfico entre "
+        "copias de una misma aplicación sin referirse a proveedores externos."
+    )
+
+    assert not parse_answer(text, CONTEXT, question=Q19).found
+
+
+def test_cited_caveat_that_repeats_the_question_keeps_the_answer() -> None:
+    # Respuesta real y correcta a q14 (reporte 2026-11-05-2215): la salvedad final cita fuentes.
+    text = (
+        "Un StatefulSet gestiona aplicaciones con estado [2]. Un Deployment se usa para réplicas "
+        "sin estado [2]. La documentación proporcionada describe los componentes de un "
+        "StatefulSet pero no detalla explícitamente las diferencias funcionales entre ambos [3]."
+    )
+    question = "¿Qué diferencia hay entre un Deployment y un StatefulSet?"
+
+    assert parse_answer(text, CONTEXT, question=question).found
+
+
+def test_empty_text_is_not_a_refusal() -> None:
+    assert is_refusal("   ", Q19) is False

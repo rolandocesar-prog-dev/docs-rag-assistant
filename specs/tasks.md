@@ -61,6 +61,6 @@ Cada mejora se mide con `rag-eval` antes y después; el reporte nuevo queda en `
 
 Cada mejora del modelo se mide con `rag-eval` antes y después, como en M4.1.
 
-- [ ] Rechazo en una frase posterior que repite la pregunta (q19).
+- [x] Rechazo en una frase posterior que repite la pregunta (q19).
 - [ ] Paráfrasis con palabras cotidianas que el modelo no relaciona con el término técnico (q18).
 - [ ] Archivo de bloqueo de dependencias (`uv.lock`) usado por el CI y la imagen Docker.
