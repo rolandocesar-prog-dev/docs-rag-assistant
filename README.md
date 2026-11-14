@@ -2,6 +2,14 @@
 
 [![CI](https://github.com/rolandocesar-prog-dev/docs-rag-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/rolandocesar-prog-dev/docs-rag-assistant/actions/workflows/ci.yml)
 
+> **In English.** Question-answering assistant that answers **only from a set of public documents** (the Spanish
+> Kubernetes documentation), **cites the source** of every claim and says so when the answer is
+> not there. Python, FastAPI, PostgreSQL + pgvector with hybrid search, a swappable LLM (local
+> Ollama or cloud) and an automated evaluation: the right document for 100% of the test
+> questions. Runs with `docker compose up`.
+>
+> The code, the documentation and the app interfaces are in Spanish.
+
 Asistente de preguntas y respuestas que responde **solo con información de un conjunto de
 documentos públicos** (la documentación de Kubernetes en español) y **cita la fuente** de cada
 afirmación. Si la respuesta no está en los documentos, lo dice en lugar de inventarla.
