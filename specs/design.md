@@ -542,6 +542,15 @@ mediante `dependency_overrides`. La CLI y la API crean la conexión a la base co
   que no está en ellos, en dos tamaños: escritorio (960×720) y celular (390×780). Las respuestas
   son las del modelo local en el momento de grabar y los cuadros no se retocan. Cada GIF pesa
   menos de 300 KB.
+- **Elección de la toma**: el modelo varía la redacción, y en 5 de 11 respuestas de prueba escribió
+  que el envío es gratis si la compra supera los Bs 500, cuando el documento dice «desde Bs 500».
+  Una toma que no repite ese dato se descarta entera y se graba otra; nunca se edita. La de
+  escritorio salió a la tercera y la de celular, a la primera.
+- **Instrucciones al modelo**: el prompt de sistema sigue diciendo que responde sobre Kubernetes. Se
+  midió con 77 respuestas a siete preguntas de la ferretería: no lo mencionó nunca, citó la sección
+  correcta en las 43 que están en los documentos y rechazó las 34 que no. Con un prompt que nombraba
+  a la ferretería, 6 de 26 rechazos agregaron un dato ajeno con su cita y dejaron de contar como
+  rechazo, así que no se cambió. Para un negocio real conviene hacerlo configurable y volver a medir.
 
 ## 7. Estrategia de pruebas
 

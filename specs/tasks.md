@@ -71,4 +71,4 @@ Para que el dueño de un negocio reconozca el caso: la demo actual pregunta por 
 
 - [x] Título, descripción y sugerencia inicial de la web configurables (`RAG_WEB_*`).
 - [x] Corpus ficticio de una ferretería en `data/corpus/ferreteria/`, registrado en `data/SOURCES.md`.
-- [ ] Demo con ese corpus y el modelo local: `docs/demo-negocio.gif` y `docs/demo-negocio-celular.gif`.
+- [x] Demo con ese corpus y el modelo local: `docs/demo-negocio.gif` y `docs/demo-negocio-celular.gif`.

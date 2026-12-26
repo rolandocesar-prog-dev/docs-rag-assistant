@@ -169,6 +169,47 @@ RAG_LLM_API_KEY=...
 
 Los embeddings siguen en Ollama con `bge-m3`, así que la base no hay que volver a ingestarla.
 
+## Usarlo con los documentos de un negocio
+
+El mismo asistente sirve para otros documentos: se ingesta otra carpeta y se cambian los textos de la
+página en el `.env`. El repositorio trae un ejemplo con los de una **ferretería ficticia**
+([`data/corpus/ferreteria/`](./data/corpus/ferreteria/)): horarios y entregas, formas de pago, cambios
+y garantías, y facturación.
+
+![Demo: pregunta por las entregas del sábado, respuesta con el horario y el costo, fuente desplegada y aviso de que no encontró información sobre descuentos](./docs/demo-negocio.gif)
+
+*La primera pregunta está en los documentos y la segunda no. Grabado con `qwen3.5:4b` en una GPU
+local, con los tiempos reales y sin retocar las respuestas; como el modelo varía la redacción, se
+grabó hasta que repitió el dato exacto del documento. También en
+[tamaño de celular](./docs/demo-negocio-celular.gif).*
+
+Va en su propia base, para que sus preguntas no compitan con los documentos de Kubernetes. Con el
+entorno de desarrollo de arriba:
+
+```bash
+docker compose up -d db
+docker compose exec db createdb -U rag rag_demo
+```
+
+En el `.env`, la base nueva y los textos de la página:
+
+```bash
+RAG_DATABASE_URL=postgresql+psycopg://rag:<tu contraseña>@127.0.0.1:5442/rag_demo
+RAG_WEB_TITLE="Asistente de la ferretería"
+RAG_WEB_DESCRIPTION="Responde solo con los documentos de la tienda y muestra la fuente. Negocio ficticio."
+RAG_WEB_HINT="Prueba con «¿Hasta qué hora atienden?» o «¿Puedo pagar con QR?»."
+```
+
+```bash
+alembic upgrade head
+rag-ingest data/corpus/ferreteria --license MIT
+uvicorn rag_assistant.main:app
+```
+
+Para un negocio real conviene cambiar también las instrucciones al modelo
+([`domain/prompting.py`](./src/rag_assistant/domain/prompting.py)), que todavía nombran a Kubernetes.
+Con la ferretería no influyó: en 77 respuestas de prueba no lo mencionó nunca.
+
 ## Logs
 
 La API escribe una línea JSON por evento, con el id de la petición: se toma del encabezado
