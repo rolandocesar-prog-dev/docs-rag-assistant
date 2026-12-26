@@ -471,9 +471,9 @@ mediante `dependency_overrides`. La CLI y la API crean la conexión a la base co
 
 ### Interfaz web de chat (RF-05)
 
-- `GET /` devuelve `web/index.html`; `web/app.js` y `web/styles.css` se sirven en `/static`. Sin
-  framework, sin dependencias externas ni CDN: todo sale del mismo servidor, así que no hace falta
-  CORS.
+- `GET /` devuelve `web/index.html`; lo que hay en `web/static/` (`app.js` y `styles.css`) se sirve
+  en `/static`. Sin framework, sin dependencias externas ni CDN: todo sale del mismo servidor, así
+  que no hace falta CORS.
 - **Textos configurables**: tres variables presentan los documentos ingestados. Sin ellas se ven
   los textos del corpus de Kubernetes.
 
@@ -485,7 +485,8 @@ mediante `dependency_overrides`. La CLI y la API crean la conexión a la base co
 
   `index.html` es una plantilla (`string.Template`, sin dependencias) que `GET /` completa en el
   servidor: la página llega con sus textos, sin otro endpoint y sin que se vea por un momento el
-  texto por defecto. Los valores se escapan (`html.escape`), y uno vacío detiene el arranque.
+  texto por defecto. Los valores se escapan (`html.escape`), y uno vacío detiene el arranque. La
+  plantilla queda fuera de `web/static/` para que no se sirva sin completar.
 - La pregunta va en un cuadro de texto con contador (máximo 1 000 caracteres, como la API); Enter
   envía y Mayús+Enter agrega una línea.
 - Mientras espera la respuesta, la conversación muestra un indicador animado («Buscando en la

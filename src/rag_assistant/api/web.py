@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from rag_assistant.config import Settings, get_settings
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+STATIC_DIR = WEB_DIR / "static"
 
 router = APIRouter(tags=["web"])
 
@@ -29,4 +30,4 @@ def index(settings: Annotated[Settings, Depends(get_settings)]) -> HTMLResponse:
 
 
 def mount_static(app: FastAPI) -> None:
-    app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

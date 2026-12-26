@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from rag_assistant.api.web import WEB_DIR
+from rag_assistant.api.web import STATIC_DIR, WEB_DIR
 from rag_assistant.config import get_settings
 from rag_assistant.main import create_app
 
@@ -102,6 +102,10 @@ def test_static_assets_are_served(client: TestClient, path: str, content_type: s
     assert content_type in response.headers["content-type"]
 
 
+def test_page_template_is_not_served_as_a_static_file(client: TestClient) -> None:
+    assert client.get("/static/index.html").status_code == 404
+
+
 def test_page_only_loads_resources_from_the_same_server() -> None:
     html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
 
@@ -111,7 +115,7 @@ def test_page_only_loads_resources_from_the_same_server() -> None:
 
 
 def test_script_never_inserts_api_text_as_html() -> None:
-    script = (WEB_DIR / "app.js").read_text(encoding="utf-8")
+    script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
     code = "\n".join(line for line in script.splitlines() if not line.lstrip().startswith("//"))
 
     for unsafe in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
