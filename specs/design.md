@@ -474,6 +474,18 @@ mediante `dependency_overrides`. La CLI y la API crean la conexión a la base co
 - `GET /` devuelve `web/index.html`; `web/app.js` y `web/styles.css` se sirven en `/static`. Sin
   framework, sin dependencias externas ni CDN: todo sale del mismo servidor, así que no hace falta
   CORS.
+- **Textos configurables**: tres variables presentan los documentos ingestados. Sin ellas se ven
+  los textos del corpus de Kubernetes.
+
+  | Variable              | Dónde se ve                                      |
+  | --------------------- | ------------------------------------------------ |
+  | `RAG_WEB_TITLE`       | Pestaña del navegador y encabezado               |
+  | `RAG_WEB_DESCRIPTION` | Debajo del encabezado                            |
+  | `RAG_WEB_HINT`        | Conversación vacía, antes de la primera pregunta |
+
+  `index.html` es una plantilla (`string.Template`, sin dependencias) que `GET /` completa en el
+  servidor: la página llega con sus textos, sin otro endpoint y sin que se vea por un momento el
+  texto por defecto. Los valores se escapan (`html.escape`), y uno vacío detiene el arranque.
 - La pregunta va en un cuadro de texto con contador (máximo 1 000 caracteres, como la API); Enter
   envía y Mayús+Enter agrega una línea.
 - Mientras espera la respuesta, la conversación muestra un indicador animado («Buscando en la
@@ -516,6 +528,20 @@ mediante `dependency_overrides`. La CLI y la API crean la conexión a la base co
   Markdown, no se aplica a los archivos.
 - Como el corpus está en español, el modelo de embeddings debe ser multilingüe: se eligió
   `bge-m3` (ver la tabla de decisiones).
+
+### Corpus ficticio de un negocio (M7)
+
+- Para mostrar el asistente a quien no conoce Kubernetes: cuatro documentos en español de una
+  ferretería inventada, en `data/corpus/ferreteria/` (horarios y entregas, formas de pago, cambios
+  y garantías, facturación). Licencia MIT, como el código.
+- Cada documento se declara ficticio en su bloque YAML inicial. El cargador quita ese bloque, así
+  que el aviso se ve en el repositorio, pero no se ingesta ni se puede citar como contenido.
+- Va en su propia base, `rag_demo`: la búsqueda no distingue corpus, y en una sola base las
+  preguntas de la ferretería competirían con los 862 fragmentos de Kubernetes.
+- **Demo grabada**: dos preguntas, una que los documentos responden (con su fuente abierta) y otra
+  que no está en ellos, en dos tamaños: escritorio (960×720) y celular (390×780). Las respuestas
+  son las del modelo local en el momento de grabar y los cuadros no se retocan. Cada GIF pesa
+  menos de 300 KB.
 
 ## 7. Estrategia de pruebas
 

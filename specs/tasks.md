@@ -64,3 +64,11 @@ Cada mejora del modelo se mide con `rag-eval` antes y después, como en M4.1.
 - [x] Rechazo en una frase posterior que repite la pregunta (q19).
 - [x] Paráfrasis con palabras cotidianas que el modelo no relaciona con el término técnico (q18): medido, no se adopta (ver design.md §9).
 - [x] Archivo de bloqueo de dependencias (`uv.lock`) usado por el CI y la imagen Docker.
+
+## M7 · Demostración para negocios (RF-05, §3)
+
+Para que el dueño de un negocio reconozca el caso: la demo actual pregunta por Kubernetes.
+
+- [ ] Título, descripción y sugerencia inicial de la web configurables (`RAG_WEB_*`).
+- [ ] Corpus ficticio de una ferretería en `data/corpus/ferreteria/`, registrado en `data/SOURCES.md`.
+- [ ] Demo con ese corpus y el modelo local: `docs/demo-negocio.gif` y `docs/demo-negocio-celular.gif`.

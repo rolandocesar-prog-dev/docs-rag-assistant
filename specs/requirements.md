@@ -24,6 +24,9 @@ de conversaciones persistente, entrenamiento o ajuste fino de modelos.
   documentación de proyectos open source con licencia MIT, Apache 2.0 o CC BY).
 - La licencia de cada documento se registra en `data/SOURCES.md`.
 - No se reutilizan código, datos ni documentos de proyectos de clientes ni del proyecto de grado.
+- Para demostraciones se admite un corpus **ficticio** escrito para este proyecto, en una carpeta
+  aparte. Cada documento DEBE declararse ficticio y no puede usar nombres, datos ni logos de
+  negocios reales.
 
 ## 4. Requisitos funcionales
 
@@ -77,6 +80,12 @@ sobre ellos.
 - El sistema DEBE ofrecer una página web de chat que muestre la respuesta y, debajo, las citas
   como enlaces o tarjetas desplegables.
 - MIENTRAS se genera la respuesta, la interfaz DEBE mostrar un indicador de carga.
+- El título, la descripción y la sugerencia inicial de la página DEBEN poder cambiarse por
+  configuración, sin cambiar código, para que hablen de los documentos ingestados. Si no se
+  configuran, DEBEN mostrarse los textos del corpus de Kubernetes.
+- SI un texto configurado trae código HTML, la página DEBE mostrarlo como texto, sin
+  interpretarlo.
+- SI un texto configurado está vacío, el sistema DEBE fallar al iniciar con un mensaje explícito.
 
 ### RF-06 · Evaluación de calidad
 
