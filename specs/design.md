@@ -354,6 +354,10 @@ validar que las citas existan → devolver la respuesta y las fuentes.
 - La instrucción de sistema es la de la comparación de modelos: responder en español, en 2 a 5
   frases, solo con los fragmentos numerados, citando cada afirmación con `[n]`, y si no está la
   respuesta, decir exactamente «No encontré información sobre eso en la documentación.».
+- Lo único configurable de esa instrucción es el tema: `RAG_CORPUS_TOPIC` completa «Eres un
+  asistente que responde preguntas sobre …» (por defecto, «la documentación de Kubernetes»; vacío
+  detiene el arranque). El resto es fijo porque de él dependen las citas y la detección de rechazos.
+  Una prueba fija el texto por defecto: es el que se midió con `rag-eval`.
 - El mensaje de usuario numera los fragmentos desde 1: `[1] Documento: Pods`, en otra línea
   `Sección: …` (si la hay) y luego el texto; termina con `Pregunta: …`.
 - `Answer(text, citations, found)` y `Citation(id, document, section, page, source_path, excerpt)`
@@ -370,11 +374,11 @@ validar que las citas existan → devolver la respuesta y las fuentes.
   - Si hay citas válidas y además el modelo agregó la frase de «no encontré información», esa
     frase se quita.
   - **Rechazo con otras palabras** (hallazgo de la primera evaluación): si la **primera frase**
-    dice que la documentación, los fragmentos o el contexto no contienen, no mencionan o no
-    explican lo preguntado (p. ej. «La documentación proporcionada no contiene instrucciones
-    sobre…»), la respuesta es un rechazo aunque cite fragmentos, y se devuelve «no encontré
-    información». Solo se mira la primera frase para no descartar respuestas útiles que aclaran
-    un límite más adelante («…; la documentación no menciona X»).
+    dice que la documentación, los documentos, los fragmentos o el contexto no contienen, no
+    mencionan o no explican lo preguntado (p. ej. «La documentación proporcionada no contiene
+    instrucciones sobre…»), la respuesta es un rechazo aunque cite fragmentos, y se devuelve «no
+    encontré información». Solo se mira la primera frase para no descartar respuestas útiles que
+    aclaran un límite más adelante («…; la documentación no menciona X»).
   - **Rechazo en una frase posterior** (M6, hallazgo q19): una frase que no es la primera
     también cuenta como rechazo si niega que las fuentes cubran el tema, **no cita** ningún
     fragmento **y** repite al menos la mitad de las palabras de contenido de la pregunta
@@ -547,11 +551,30 @@ mediante `dependency_overrides`. La CLI y la API crean la conexión a la base co
   que el envío es gratis si la compra supera los Bs 500, cuando el documento dice «desde Bs 500».
   Una toma que no repite ese dato se descarta entera y se graba otra; nunca se edita. La de
   escritorio salió a la tercera y la de celular, a la primera.
-- **Instrucciones al modelo**: el prompt de sistema sigue diciendo que responde sobre Kubernetes. Se
-  midió con 77 respuestas a siete preguntas de la ferretería: no lo mencionó nunca, citó la sección
-  correcta en las 43 que están en los documentos y rechazó las 34 que no. Con un prompt que nombraba
-  a la ferretería, 6 de 26 rechazos agregaron un dato ajeno con su cita y dejaron de contar como
-  rechazo, así que no se cambió. Para un negocio real conviene hacerlo configurable y volver a medir.
+- **Tema de las instrucciones** (`RAG_CORPUS_TOPIC`, §4): la forma de decirlo cambia la calidad. Con
+  las tres preguntas más propensas a errores, 10 respuestas cada una y calificadas a mano, estas
+  traían algún detalle equivocado:
+
+  | Tema                                           | Con errores |
+  | ---------------------------------------------- | ----------- |
+  | «la documentación de Kubernetes» (por defecto) | 6 de 30     |
+  | «la documentación de una ferretería»           | 7 de 30     |
+  | «una ferretería»                               | 10 de 30    |
+  | «los documentos de una ferretería»             | 15 de 30    |
+
+  Se recomienda «la documentación de …», la forma que ya usa el resto de las instrucciones. Con ella,
+  sobre 17 preguntas repetidas 3 veces, rechaza las 27 que no están y responde las 24 que sí, 3 con
+  algún detalle mal. Es el límite del modelo de 4B: la mejora es un modelo más capaz, no otro ajuste
+  del prompt (§8, q18).
+- **Rechazos y nombre de las fuentes**: si el tema es «los documentos de…», el modelo llama así a las
+  fuentes. La regla de rechazos solo conocía «documentación», y 6 de 26 rechazos que agregaban un
+  dato con su cita pasaban como respuesta. Con esa palabra en la regla los reconoce todos (27 de 27).
+  Con Kubernetes no cambia nada: 113 respuestas de los reportes y 21 nuevas se clasifican igual.
+  - No basta con que la frase empiece con «No encontré información»: también puede empezar así una
+    respuesta parcial («…sobre descuentos, pero sí entregan los sábados [1]»), que debe mostrarse.
+- **Fuera de alcance**: la demo se grabó antes, con el tema por defecto, que no afectó sus respuestas
+  (77 de prueba sin mencionar a Kubernetes). El juez de `rag-eval` sigue nombrando a Kubernetes: solo
+  se usa con su conjunto de preguntas, y cambiar su texto obligaría a validarlo otra vez (§8).
 
 ## 7. Estrategia de pruebas
 

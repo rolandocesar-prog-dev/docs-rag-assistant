@@ -5,11 +5,11 @@ import pytest
 from rag_assistant.domain.chunk import Chunk
 from rag_assistant.domain.prompting import (
     NOT_FOUND,
-    SYSTEM_PROMPT,
     build_prompt,
     excerpt,
     is_refusal,
     parse_answer,
+    system_prompt,
 )
 from rag_assistant.domain.retrieval import RetrievedChunk
 
@@ -32,9 +32,27 @@ CONTEXT = [
 ]
 
 
-def test_system_prompt_asks_for_citations_and_the_exact_not_found_phrase() -> None:
-    assert "[1]" in SYSTEM_PROMPT
-    assert NOT_FOUND in SYSTEM_PROMPT
+# Las medidas con rag-eval (design.md, sección 8): cambiarlas obliga a volver a evaluar.
+DEFAULT_INSTRUCTIONS = (
+    "Eres un asistente que responde preguntas sobre la documentación de Kubernetes. Responde en "
+    "español, en 2 a 5 frases, usando SOLO la información de los fragmentos numerados. Cita cada "
+    "afirmación con el número del fragmento entre corchetes, por ejemplo [1] o [2][3]. Si los "
+    "fragmentos no contienen la respuesta, responde exactamente: «No encontré información sobre "
+    "eso en la documentación.»"
+)
+
+
+def test_default_instructions_are_the_evaluated_ones() -> None:
+    assert system_prompt() == DEFAULT_INSTRUCTIONS
+    assert NOT_FOUND in system_prompt()
+
+
+def test_configuring_the_topic_keeps_the_rest_of_the_instructions() -> None:
+    topic = "los documentos de una ferretería"
+
+    assert system_prompt(topic) == DEFAULT_INSTRUCTIONS.replace(
+        "la documentación de Kubernetes", topic
+    )
 
 
 def test_prompt_numbers_fragments_with_title_and_section() -> None:
@@ -132,8 +150,14 @@ def test_excerpt(content: str, expected: str) -> None:
         "Los fragmentos no mencionan cómo guardar contraseñas; solo hablan de tokens [1].",
         "El contexto no explica eso [2]. Sí describe los Pods [1].",
         "No encontré información sobre eso en la documentación [1].",
+        # Reales de qwen3.5:4b con «los documentos de una ferretería» como tema.
+        "No encontré información sobre si la ferretería hace descuentos a constructoras en los "
+        "documentos proporcionados. Los fragmentos disponibles solo describen las formas de pago, "
+        "específicamente que los productos a pedido requieren un anticipo del 50% [1].",
+        "No encontré información sobre si realizan instalaciones en los documentos proporcionados "
+        "[1][2]. La documentación solo detalla los horarios de entrega [1][2].",
     ],
-    ids=["no-contiene", "no-mencionan", "no-explica", "no-encontre"],
+    ids=["no-contiene", "no-mencionan", "no-explica", "no-encontre", "documentos", "con-citas"],
 )
 def test_paraphrased_refusals_with_citations_become_not_found(text: str) -> None:
     answer = parse_answer(text, CONTEXT)
@@ -147,8 +171,16 @@ def test_paraphrased_refusals_with_citations_become_not_found(text: str) -> None
         "Un ConfigMap no proporciona encriptación [1].",
         "Un Pod agrupa contenedores [1]. La documentación no menciona su límite de tamaño.",
         "Según la documentación, un Deployment gestiona réplicas [3].",
+        "No, los domingos y feriados no atendemos [1].",
+        "No encontré información sobre descuentos, pero sí entregan los sábados [1].",
     ],
-    ids=["negacion-sin-fuentes", "limite-en-segunda-frase", "afirmacion-sobre-fuentes"],
+    ids=[
+        "negacion-sin-fuentes",
+        "limite-en-segunda-frase",
+        "afirmacion-sobre-fuentes",
+        "respuesta-negativa",
+        "respuesta-parcial",
+    ],
 )
 def test_answers_that_only_mention_limits_are_kept(text: str) -> None:
     assert parse_answer(text, CONTEXT).found

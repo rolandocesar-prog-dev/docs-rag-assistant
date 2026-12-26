@@ -31,4 +31,5 @@ def get_ask_service() -> AskService:
         k=settings.retrieval_k,
         threshold=settings.relevance_threshold,
         hybrid=settings.hybrid_search,
+        topic=settings.corpus_topic,
     )

@@ -8,13 +8,7 @@ from rag_assistant.domain.answer import Answer, Citation
 from rag_assistant.domain.retrieval import RetrievedChunk
 
 NOT_FOUND = "No encontré información sobre eso en la documentación."
-SYSTEM_PROMPT = (
-    "Eres un asistente que responde preguntas sobre la documentación de Kubernetes. "
-    "Responde en español, en 2 a 5 frases, usando SOLO la información de los fragmentos "
-    "numerados. Cita cada afirmación con el número del fragmento entre corchetes, por ejemplo "
-    "[1] o [2][3]. Si los fragmentos no contienen la respuesta, responde exactamente: "
-    f"«{NOT_FOUND}»"
-)
+DEFAULT_TOPIC = "la documentación de Kubernetes"
 EXCERPT_CHARS = 200
 
 # `[2]`, `[1, 3]`: una marca con uno o más números separados por comas.
@@ -24,7 +18,7 @@ _MARKDOWN_LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
 _NOT_FOUND_PHRASE = re.compile(re.escape(NOT_FOUND.rstrip(".")) + r"\.?", re.IGNORECASE)
 # Rechazo con otras palabras: una frase habla de las fuentes y niega que cubran el tema.
 _FIRST_SENTENCE = re.compile(r"^.*?(?:[.!?](?=\s|$)|\n|$)", re.DOTALL)
-_SOURCES = re.compile(r"\b(?:documentaci[oó]n|fragmentos?|contexto)\b", re.IGNORECASE)
+_SOURCES = re.compile(r"\b(?:documentaci[oó]n|documentos?|fragmentos?|contexto)\b", re.IGNORECASE)
 _NOT_COVERED = re.compile(
     r"\bno\s+(?:se\s+)?(?:contienen?|incluyen?|mencionan?|proporcionan?|ofrecen?|describen?|"
     r"explican?|tratan?|abordan?|detallan?|especifican?|cubren?|encontr[eé])\b",
@@ -63,6 +57,20 @@ _STOPWORDS = frozenset(
 )
 # Fracción mínima de palabras de la pregunta que debe repetir un rechazo en una frase posterior.
 _QUESTION_OVERLAP = 0.5
+
+
+def system_prompt(topic: str = DEFAULT_TOPIC) -> str:
+    """Instrucciones al modelo. Solo cambia `topic`: de qué tratan los documentos.
+
+    El resto es fijo porque de él dependen las citas y la detección de rechazos.
+    """
+    return (
+        f"Eres un asistente que responde preguntas sobre {topic}. "
+        "Responde en español, en 2 a 5 frases, usando SOLO la información de los fragmentos "
+        "numerados. Cita cada afirmación con el número del fragmento entre corchetes, por ejemplo "
+        "[1] o [2][3]. Si los fragmentos no contienen la respuesta, responde exactamente: "
+        f"«{NOT_FOUND}»"
+    )
 
 
 def not_found_answer() -> Answer:

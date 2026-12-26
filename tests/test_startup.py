@@ -1,9 +1,10 @@
-"""RF-04: si falta la configuración del proveedor de LLM, la API no arranca."""
+"""La API no arranca sin la configuración del LLM (RF-04) ni con un tema vacío (RF-02)."""
 
 from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from rag_assistant.config import ConfigurationError, get_settings
 from rag_assistant.main import create_app
@@ -39,6 +40,16 @@ def test_app_does_not_start_without_the_provider_settings(
     with pytest.raises(ConfigurationError, match=missing), TestClient(create_app()):
         pass
     assert missing in caplog.text
+
+
+@pytest.mark.parametrize("topic", ["", "   "], ids=["vacio", "espacios"])
+def test_app_does_not_start_with_an_empty_topic(
+    environment: pytest.MonkeyPatch, topic: str
+) -> None:
+    environment.setenv("RAG_CORPUS_TOPIC", topic)
+
+    with pytest.raises(ValidationError, match="corpus_topic"):
+        create_app()
 
 
 @pytest.mark.parametrize(

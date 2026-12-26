@@ -55,6 +55,12 @@ sobre ellos.
   relevantes y generar una respuesta usando solo ese contexto.
 - SI ningún fragmento supera el umbral de relevancia configurado, el sistema DEBE responder que no
   encontró información en los documentos, **sin inventar una respuesta**.
+- CUANDO el modelo avisa con otras palabras que los documentos no traen la respuesta, el sistema
+  DEBE responder que no encontró información.
+- Las instrucciones al modelo DEBEN decir de qué tratan los documentos ingestados, y ese tema DEBE
+  poder cambiarse por configuración, sin cambiar código. Si no se configura, DEBE ser la
+  documentación de Kubernetes.
+- SI el tema configurado está vacío, el sistema DEBE fallar al iniciar con un mensaje explícito.
 - SI la pregunta está vacía o supera 1 000 caracteres, el sistema DEBE responder HTTP 422.
 
 ### RF-03 · Citas a la fuente

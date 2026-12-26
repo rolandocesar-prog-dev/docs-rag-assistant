@@ -3,10 +3,11 @@
 from rag_assistant.domain.answer import Answer
 from rag_assistant.domain.errors import InvalidQuestionError, LLMError
 from rag_assistant.domain.prompting import (
-    SYSTEM_PROMPT,
+    DEFAULT_TOPIC,
     build_prompt,
     not_found_answer,
     parse_answer,
+    system_prompt,
 )
 from rag_assistant.domain.retrieval import RetrievedChunk
 from rag_assistant.ports.embedding_provider import EmbeddingProvider
@@ -29,6 +30,7 @@ class AskService:
         k: int = DEFAULT_K,
         threshold: float = DEFAULT_RELEVANCE_THRESHOLD,
         hybrid: bool = False,
+        topic: str = DEFAULT_TOPIC,
     ) -> None:
         if k < 1:
             raise ValueError("k debe ser mayor o igual a 1.")
@@ -40,6 +42,7 @@ class AskService:
         self._k = k
         self._threshold = threshold
         self._hybrid = hybrid
+        self._instructions = system_prompt(topic)
 
     def ask(self, question: str) -> Answer:
         answer, _ = self.ask_with_context(question)
@@ -57,7 +60,7 @@ class AskService:
         ]
         if not relevant:
             return not_found_answer(), []
-        completion = self._llm.complete(SYSTEM_PROMPT, build_prompt(question, relevant))
+        completion = self._llm.complete(self._instructions, build_prompt(question, relevant))
         if completion.truncated:
             raise LLMError("El modelo llegó al tope de tokens sin terminar la respuesta.")
         return parse_answer(completion.text, relevant, question=question), relevant

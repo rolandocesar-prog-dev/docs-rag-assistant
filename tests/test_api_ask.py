@@ -1,6 +1,7 @@
 """Contrato de `POST /ask` (design.md, sección 5), con dobles de los puertos."""
 
 from collections.abc import Iterator
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -9,6 +10,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
 from fakes import FakeEmbedder, FakeLLM, InMemoryVectorStore
+from rag_assistant.adapters.embeddings.ollama import OllamaEmbeddings
+from rag_assistant.api import dependencies
 from rag_assistant.api.dependencies import get_ask_service
 from rag_assistant.application.ask import MAX_QUESTION_CHARS, AskService
 from rag_assistant.config import get_settings
@@ -157,6 +160,33 @@ def test_real_service_is_built_from_the_settings(fresh_settings: pytest.MonkeyPa
 
     assert isinstance(get_ask_service(), AskService)
     assert get_ask_service() is get_ask_service()
+
+
+@pytest.mark.parametrize(
+    ("configured", "expected"),
+    [
+        (None, "la documentación de Kubernetes"),
+        ("los documentos de una ferretería", "los documentos de una ferretería"),
+    ],
+    ids=["por-defecto", "configurado"],
+)
+def test_model_is_told_the_configured_topic(
+    fresh_settings: pytest.MonkeyPatch, tmp_path: Path, configured: str | None, expected: str
+) -> None:
+    fresh_settings.chdir(tmp_path)  # sin .env en el directorio de trabajo
+    fresh_settings.setenv("RAG_DATABASE_URL", "postgresql+psycopg://rag:x@127.0.0.1:9/rag")
+    fresh_settings.delenv("RAG_CORPUS_TOPIC", raising=False)
+    if configured:
+        fresh_settings.setenv("RAG_CORPUS_TOPIC", configured)
+    llm = FakeLLM(Completion("Un Pod agrupa contenedores [1]."))
+    fresh_settings.setattr(dependencies, "create_llm", lambda settings: llm)
+    fresh_settings.setattr(dependencies, "PgVectorStore", lambda e: InMemoryVectorStore([POD]))
+    fresh_settings.setattr(OllamaEmbeddings, "from_url", lambda url, **options: FakeEmbedder())
+
+    get_ask_service().ask("¿Qué es un Pod?")
+
+    [(system, _)] = llm.calls
+    assert f"responde preguntas sobre {expected}. " in system
 
 
 def test_missing_database_url_returns_503(

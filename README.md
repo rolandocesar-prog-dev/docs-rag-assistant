@@ -171,10 +171,10 @@ Los embeddings siguen en Ollama con `bge-m3`, así que la base no hay que volver
 
 ## Usarlo con los documentos de un negocio
 
-El mismo asistente sirve para otros documentos: se ingesta otra carpeta y se cambian los textos de la
-página en el `.env`. El repositorio trae un ejemplo con los de una **ferretería ficticia**
-([`data/corpus/ferreteria/`](./data/corpus/ferreteria/)): horarios y entregas, formas de pago, cambios
-y garantías, y facturación.
+El mismo asistente sirve para otros documentos, sin tocar código: se ingesta otra carpeta y en el
+`.env` se dice de qué tratan y qué textos muestra la página. El repositorio trae un ejemplo con los de
+una **ferretería ficticia** ([`data/corpus/ferreteria/`](./data/corpus/ferreteria/)): horarios y
+entregas, formas de pago, cambios y garantías, y facturación.
 
 ![Demo: pregunta por las entregas del sábado, respuesta con el horario y el costo, fuente desplegada y aviso de que no encontró información sobre descuentos](./docs/demo-negocio.gif)
 
@@ -191,10 +191,11 @@ docker compose up -d db
 docker compose exec db createdb -U rag rag_demo
 ```
 
-En el `.env`, la base nueva y los textos de la página:
+En el `.env`, la base nueva, el tema de los documentos y los textos de la página:
 
 ```bash
 RAG_DATABASE_URL=postgresql+psycopg://rag:<tu contraseña>@127.0.0.1:5442/rag_demo
+RAG_CORPUS_TOPIC="la documentación de una ferretería"
 RAG_WEB_TITLE="Asistente de la ferretería"
 RAG_WEB_DESCRIPTION="Responde solo con los documentos de la tienda y muestra la fuente. Negocio ficticio."
 RAG_WEB_HINT="Prueba con «¿Hasta qué hora atienden?» o «¿Puedo pagar con QR?»."
@@ -206,9 +207,14 @@ rag-ingest data/corpus/ferreteria --license MIT
 uvicorn rag_assistant.main:app
 ```
 
-Para un negocio real conviene cambiar también las instrucciones al modelo
-([`domain/prompting.py`](./src/rag_assistant/domain/prompting.py)), que todavía nombran a Kubernetes.
-Con la ferretería no influyó: en 77 respuestas de prueba no lo mencionó nunca.
+`RAG_CORPUS_TOPIC` completa la frase «responde preguntas sobre …» de las instrucciones al modelo; el
+resto es fijo, porque de él dependen las citas y el aviso de que no encontró la respuesta. Conviene
+la forma «la documentación de …»: con otras, el modelo de 4B se equivocó más en los detalles.
+
+En 17 preguntas repetidas 3 veces, avisó las 27 veces que la respuesta no estaba y respondió las 24
+que sí, pero 3 de ellas con algún detalle mal (por ejemplo, avisar de un error en la factura «al día
+siguiente» en vez de «el mismo día»). Para atender a clientes reales conviene un modelo más capaz,
+que [se cambia por configuración](#cambiar-de-modelo-de-lenguaje).
 
 ## Logs
 

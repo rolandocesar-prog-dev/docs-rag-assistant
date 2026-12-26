@@ -55,6 +55,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         k=settings.retrieval_k,
         threshold=settings.relevance_threshold,
         hybrid=settings.hybrid_search,
+        topic=settings.corpus_topic,
     )
     service = EvaluationService(
         embedder,

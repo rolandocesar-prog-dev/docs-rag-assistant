@@ -87,15 +87,20 @@ def fresh_settings(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[
     get_settings.cache_clear()
 
 
-def test_usage_errors_return_exit_code_2(
-    fresh_settings: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    dataset = tmp_path / "dataset.jsonl"
+def one_question(folder: Path) -> Path:
+    dataset = folder / "dataset.jsonl"
     dataset.write_text(
         json.dumps({"id": "q1", "category": "fuera_de_tema", "question": "¿x?", "expected": [],
                     "reference": None}) + "\n",
         encoding="utf-8",
     )  # fmt: skip
+    return dataset
+
+
+def test_usage_errors_return_exit_code_2(
+    fresh_settings: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dataset = one_question(tmp_path)
     fresh_settings.delenv("RAG_DATABASE_URL", raising=False)
 
     assert cli.main(["--dataset", str(tmp_path / "no-existe.jsonl")]) == cli.EXIT_USAGE
@@ -119,24 +124,34 @@ def test_usage_errors_return_exit_code_2(
     assert "RAG_LLM_API_KEY" in errors
 
 
+class FailingEvaluation:
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        pass
+
+    def run(self, items: object) -> EvalReport:
+        raise EmbeddingError("Ollama no responde")
+
+
 def test_stops_with_exit_code_1_if_embeddings_fail(
     fresh_settings: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    class FailingEvaluation:
-        def __init__(self, *args: object, **kwargs: object) -> None:
-            pass
-
-        def run(self, items: object) -> EvalReport:
-            raise EmbeddingError("Ollama no responde")
-
-    dataset = tmp_path / "dataset.jsonl"
-    dataset.write_text(
-        json.dumps({"id": "q1", "category": "fuera_de_tema", "question": "¿x?", "expected": [],
-                    "reference": None}) + "\n",
-        encoding="utf-8",
-    )  # fmt: skip
     fresh_settings.setenv("RAG_DATABASE_URL", "postgresql+psycopg://rag:x@127.0.0.1:9/rag")
     fresh_settings.setattr(cli, "EvaluationService", FailingEvaluation)
 
-    assert cli.main(["--dataset", str(dataset), "--salida", str(tmp_path)]) == cli.EXIT_FAILURE
+    arguments = ["--dataset", str(one_question(tmp_path)), "--salida", str(tmp_path)]
+    assert cli.main(arguments) == cli.EXIT_FAILURE
     assert "La evaluación se detuvo: Ollama no responde" in capsys.readouterr().err
+
+
+def test_evaluates_the_assistant_with_the_configured_topic(
+    fresh_settings: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    built: list[dict[str, object]] = []
+    fresh_settings.setenv("RAG_DATABASE_URL", "postgresql+psycopg://rag:x@127.0.0.1:9/rag")
+    fresh_settings.setenv("RAG_CORPUS_TOPIC", "los documentos de una ferretería")
+    fresh_settings.setattr(cli, "AskService", lambda *ports, **options: built.append(options))
+    fresh_settings.setattr(cli, "EvaluationService", FailingEvaluation)
+
+    cli.main(["--dataset", str(one_question(tmp_path)), "--salida", str(tmp_path)])
+
+    assert [options["topic"] for options in built] == ["los documentos de una ferretería"]

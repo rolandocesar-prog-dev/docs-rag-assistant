@@ -7,7 +7,7 @@ from rag_assistant.application.ask import MAX_QUESTION_CHARS, AskService
 from rag_assistant.domain.chunk import Chunk
 from rag_assistant.domain.completion import Completion
 from rag_assistant.domain.errors import InvalidQuestionError, LLMError
-from rag_assistant.domain.prompting import NOT_FOUND, SYSTEM_PROMPT
+from rag_assistant.domain.prompting import NOT_FOUND, system_prompt
 from rag_assistant.domain.retrieval import RetrievedChunk
 
 
@@ -47,11 +47,21 @@ def test_answers_with_citations_using_only_relevant_fragments() -> None:
     assert answer.found
     assert [c.document for c in answer.citations] == ["Pods", "Nodos"]
     [(system, prompt)] = llm.calls
-    assert system == SYSTEM_PROMPT
+    assert system == system_prompt()
     assert "[1] Documento: Pods" in prompt and "[2] Documento: Nodos" in prompt
     assert "Recetas" not in prompt  # 0,31 no alcanza el umbral
     assert prompt.endswith("Pregunta: ¿Qué es un Pod?")
     assert store.search_ks == [4]
+
+
+def test_tells_the_model_what_the_documents_are_about() -> None:
+    llm = FakeLLM(Completion("Un Pod agrupa contenedores [1]."))
+    topic = "los documentos de una ferretería"
+
+    AskService(FakeEmbedder(), InMemoryVectorStore(RESULTS), llm, topic=topic).ask("¿Pod?")
+
+    [(system, _)] = llm.calls
+    assert system == system_prompt(topic)
 
 
 def test_without_relevant_fragments_it_does_not_call_the_llm() -> None:
