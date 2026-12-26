@@ -3,22 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Asistente de documentación</title>
+    <title>$title</title>
     <link rel="stylesheet" href="/static/styles.css" />
   </head>
   <body>
     <header class="header">
-      <h1>Asistente de documentación</h1>
-      <p class="subtitle">
-        Responde solo con la documentación de Kubernetes en español y cita cada fuente.
-      </p>
+      <h1>$title</h1>
+      <p class="subtitle">$description</p>
     </header>
 
     <main class="chat">
       <section id="conversation" class="conversation" aria-live="polite" aria-label="Conversación">
-        <p class="empty" id="empty">
-          Prueba con «¿Qué es un Pod?» o «¿En qué se diferencia un Deployment de un StatefulSet?».
-        </p>
+        <p class="empty" id="empty">$hint</p>
       </section>
 
       <form id="ask-form" class="ask-form">

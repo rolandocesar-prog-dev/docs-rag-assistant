@@ -1,13 +1,15 @@
 """Configuración de la aplicación, leída de variables de entorno (prefijo RAG_)."""
 
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, StringConstraints
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LLMProviderName = Literal["ollama", "openai_compatible", "anthropic"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
+# Texto visible de la página: vacío es un error de configuración, no una opción (RF-05).
+WebText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class ConfigurationError(RuntimeError):
@@ -19,6 +21,14 @@ class Settings(BaseSettings):
 
     app_name: str = "RAG Assistant"
     environment: str = "development"
+    # Página de chat (RF-05): presentan los documentos ingestados; por defecto, los de Kubernetes.
+    web_title: WebText = "Asistente de documentación"
+    web_description: WebText = (
+        "Responde solo con la documentación de Kubernetes en español y cita cada fuente."
+    )
+    web_hint: WebText = (
+        "Prueba con «¿Qué es un Pod?» o «¿En qué se diferencia un Deployment de un StatefulSet?»."
+    )
     # Logs (RNF-04): JSON por defecto; `text` es más legible al desarrollar.
     log_format: Literal["json", "text"] = "json"
     log_level: LogLevel = "INFO"
